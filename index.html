@@ -15,7 +15,7 @@
     header{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
     h1{margin:0;font-size:20px;color:#05386b;display:flex;align-items:center;gap:10px}
     .card{background:var(--card);backdrop-filter:blur(6px);padding:8px 12px;border-radius:12px;color:var(--ui)}
-    #game{width:100%;max-width:900px;height:520px;background:transparent;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 12px 30px rgba(5,20,40,0.18)}
+    #game{width:100%;max-width:900px;height:520px;background:transparent;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 12px 30px rgba(5,20,40,0.18); touch-action: none;}
     canvas{display:block;width:100%;height:100%}
     .hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;align-items:center}
     .scoreBox{background:rgba(255,255,255,0.9);color:#05386b;padding:6px 10px;border-radius:999px;font-weight:700}
@@ -110,7 +110,8 @@
           highScoreDisplay=document.getElementById("highScoreDisplay"),
           bestEl=document.getElementById("best"),
           scoreEl=document.getElementById("score"),
-          muteBtn=document.getElementById("muteBtn");
+          muteBtn=document.getElementById("muteBtn"),
+          gameEl = document.getElementById('game');
 
     const startSong=document.getElementById("startSong"),
           gameOverSong=document.getElementById("gameOverSong"),
@@ -191,6 +192,28 @@
     window.addEventListener('keydown', (e)=>{ if(e.code==='Space' || e.code==='ArrowUp'){ e.preventDefault(); jumpAction(); }});
     window.addEventListener('keyup', ()=>{ canJump = true; });
     c.addEventListener('pointerdown', (e)=>{ if(audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{}); if(!running){ startGame(); return; } jumpAction(); });
+
+    // --- MOBILE: touchstart/touchend for tap-to-jump & start ---
+    gameEl.addEventListener('touchstart', function(e){
+      // prevent page scrolling / zoom
+      e.preventDefault();
+      // unlock audio context
+      if(audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+      // start game if not running
+      if(!running){
+        startGame();
+        return;
+      }
+      // jump if allowed
+      if(!gameOver && canJump){
+        player.vy = jumpVel;
+        canJump = false;
+        if(!muted) sfxJump();
+      }
+    }, { passive: false });
+
+    // restore jump ability on touchend (like keyup)
+    window.addEventListener('touchend', function(){ canJump = true; }, { passive: true });
 
     // Start / Retry / How
     startBtn.addEventListener('click', ()=> startGame());
