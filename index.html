@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>🚲Jumping Akhilesh</title>
+  <style>
+    :root{
+      --bg1:#8ad0ff;--bg2:#ffd18a;--accent:#ff6b6b;--ground:#3c9d56;
+      --ui:#ffffff;--card:rgba(255,255,255,0.12);
+      --font: 'Helvetica Neue', Arial, sans-serif;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));font-family:var(--font)}
+    .wrap{display:flex;flex-direction:column;height:100vh;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+    header{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    h1{margin:0;font-size:20px;color:#05386b;display:flex;align-items:center;gap:10px}
+    .card{background:var(--card);backdrop-filter:blur(6px);padding:8px 12px;border-radius:12px;color:var(--ui)}
+    #game{width:100%;max-width:900px;height:520px;background:transparent;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 12px 30px rgba(5,20,40,0.18)}
+    canvas{display:block;width:100%;height:100%}
+    .hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;align-items:center}
+    .scoreBox{background:rgba(255,255,255,0.9);color:#05386b;padding:6px 10px;border-radius:999px;font-weight:700}
+    .rightHud{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+    button{cursor:pointer;border:0;padding:8px 12px;border-radius:10px;background:#05386b;color:white;font-weight:700}
+    .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .menu{pointer-events:auto;background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(255,255,255,0.85));padding:22px;border-radius:12px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.12)}
+    .menu h2{margin:0 0 8px;color:#05386b}
+    .menu p{margin:8px 0;color:#064e3b}
+    .big{font-size:48px;color:#05386b;margin:8px 0}
+    .small{font-size:14px;color:#064e3b}
+    .controls{display:flex;gap:8px;justify-content:center;margin-top:12px}
+    .mutebtn{background:transparent;border:2px solid rgba(5,56,107,0.12);padding:6px 8px;border-radius:8px}
+    footer{font-size:12px;color:rgba(5,56,107,0.7);margin-top:8px}
+
+    .winScreen{
+      position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+      background:linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.35));
+    }
+    .winCard{pointer-events:auto;background:rgba(255,255,255,0.96);padding:20px;border-radius:14px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,0.15);}
+    .winCard img{width:220px;height:220px;border-radius:50%;object-fit:cover;box-shadow:0 8px 30px rgba(0,0,0,0.18)}
+    .winTitle{font-size:28px;color:#05386b;margin-top:8px}
+    @media(max-width:600px){#game{height:420px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🚲 Jumping Akhilesh</h1>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="card small">High score: <span id="highScoreDisplay">0</span></div>
+        <button id="muteBtn" class="mutebtn">🔊</button>
+      </div>
+    </header>
+
+    <div id="game">
+      <canvas id="c"></canvas>
+      <div class="hud"><div class="scoreBox">Score: <span id="score">0</span></div></div>
+      <div class="rightHud"><button id="retry" style="display:none">Retry</button></div>
+
+      <div class="overlay" id="overlay">
+        <div class="menu" id="menu">
+          <h2>Jumping Akhilesh</h2>
+          <div class="big" id="best">Best: 0</div>
+          <p class="small">Tap / Space to jump. Survive as long as you can — speed increases over time.</p>
+          <div class="controls">
+            <button id="startBtn">Start</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="winScreen" class="winScreen" style="display:none">
+        <div class="winCard" id="winCard">
+          <img src="https://i.postimg.cc/bwqB3sjK/akhilesh-yadav-Pics-1.jpg" alt="Winner face"/>
+          <div class="winTitle" id="winTitle">You Win! 🎉</div>
+          <div style="margin-top:12px"><button id="winRetry">Retry</button></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Made by Atharva Agrawal.</footer>
+  </div>
+
+  <!-- Audio -->
+  <audio id="startSong" preload="auto" src="https://www.dropbox.com/scl/fi/zifpjoj7c8hop39kawo0m/SamajwadiVijayYatra-_.mp3?rlkey=ci868m1709mqtasihkm05px91&st=jwo3jrtj&raw=1"></audio>
+  <audio id="gameOverSong" preload="auto" src="https://www.dropbox.com/scl/fi/5batwtua37zhs2q85aknh/Mein-Akhilesh-Ka-Fan-Hu-Song-_-Kalu-Yadav-Sorkha-_-Samajwadi-Party_-Akhilesh-Yadav-Song-_-Yadav-Song.mp3?rlkey=st1dtuyd22nsoktmr66beic25&st=bq55z9fz&raw=1"></audio>
+  <audio id="winSong" preload="auto" src="https://www.dropbox.com/scl/fi/tbef2xx82dxhmxb4529ql/VIDEO-Samar-Singh-Akhilesh-Yadav-Samajwadi-Song-2022.mp3?rlkey=oyrvzq9ajm1h2am7ybrzhu7pl&st=yw0j9o3b&raw=1"></audio>
+
+  <script>
+  (()=> {
+    const c=document.getElementById("c"),ctx=c.getContext("2d");
+    let w,h,DPR;
+    function resize(){
+      DPR=window.devicePixelRatio||1;
+      const r=document.getElementById("game").getBoundingClientRect();
+      w=c.width=r.width*DPR;
+      h=c.height=r.height*DPR;
+      c.style.width=r.width+"px";
+      c.style.height=r.height+"px";
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+    }
+    window.addEventListener("resize",resize);
+    resize();
+
+    const overlay=document.getElementById("overlay"),
+          menu=document.getElementById("menu"),
+          startBtn=document.getElementById("startBtn"),
+          retryBtn=document.getElementById("retry"),
+          winScreen=document.getElementById("winScreen"),
+          winTitle=document.getElementById("winTitle"),
+          winRetry=document.getElementById("winRetry"),
+          highScoreDisplay=document.getElementById("highScoreDisplay"),
+          bestEl=document.getElementById("best"),
+          scoreEl=document.getElementById("score"),
+          muteBtn=document.getElementById("muteBtn");
+
+    const startSong=document.getElementById("startSong"),
+          gameOverSong=document.getElementById("gameOverSong"),
+          winSong=document.getElementById("winSong");
+
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    const audioCtx=new AudioCtx();
+    let muted=false;
+    muteBtn.addEventListener('click', ()=>{
+      muted = !muted;
+      muteBtn.textContent = muted? '🔇' : '🔊';
+      if(muted){
+        try{ startSong.pause(); gameOverSong.pause(); winSong.pause(); }catch(e){}
+      }
+    });
+
+    function playTone(f,t='sine',d=0.12,g=0.12){
+      if(muted) return;
+      try{
+        const o=audioCtx.createOscillator();
+        const gNode=audioCtx.createGain();
+        o.type=t; o.frequency.value=f;
+        gNode.gain.value=g;
+        o.connect(gNode); gNode.connect(audioCtx.destination);
+        o.start();
+        gNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+        o.stop(audioCtx.currentTime + d + 0.02);
+      }catch(e){}
+    }
+    function sfxJump(){ playTone(520,'sawtooth',0.12,0.08) }
+    function sfxCoin(){ playTone(880,'triangle',0.08,0.06) }
+    function sfxMilestone(){ playTone(1000,'sawtooth',0.18,0.08); playTone(1400,'sine',0.12,0.05); }
+    function sfxFail(){ playTone(120,'sine',0.26,0.18); playTone(80,'sine',0.16,0.12); }
+
+    let high=parseInt(localStorage.getItem("jbr_high")||"0");
+    highScoreDisplay.textContent = high;
+    bestEl.textContent = 'Best: ' + high;
+
+    let running=false, gameOver=false,
+        gravity=0.9, jumpVel=-14, baseSpeed=5,
+        player={ x:120, y:0, vy:0, r:36, ground:0 },
+        obstacles=[],
+        spawnTimer=0, spawnInterval=90,
+        speed=baseSpeed, tick=0, score=0;
+
+    const faceImg = new Image();
+    faceImg.crossOrigin='anonymous';
+    faceImg.src = 'https://i.postimg.cc/bwqB3sjK/akhilesh-yadav-Pics-1.jpg';
+
+    const layers=[ {z:0.2, items:[]}, {z:0.5, items:[]}, {z:0.9, items:[]} ];
+    function initLayers(){
+      layers.forEach((L,i)=>{ L.items = []; const count = 8 + i*4; for(let j=0;j<count;j++){ L.items.push({ x: Math.random()*2000 + j*300 + (i*50), y: Math.random()*(h/DPR*0.4) + (i*40), scale:1+Math.random()*1.2 }) }})
+    }
+    initLayers();
+
+    // stop all audio helper
+    function stopAllAudio(){
+      try{ startSong.pause(); startSong.currentTime = 0; }catch(e){}
+      try{ gameOverSong.pause(); gameOverSong.currentTime = 0; }catch(e){}
+      try{ winSong.pause(); winSong.currentTime = 0; }catch(e){}
+    }
+
+    function spawnObstacle(){
+      const hgt = 34 + Math.random()*50;
+      const x = w/DPR + 80;
+      obstacles.push({ x:x, y: player.ground + (-(hgt)+20), w: 30 + Math.random()*38, h: hgt });
+    }
+
+    function circleRectCollide(cx,cy,r,rx,ry,rw,rh){
+      const nearestX = Math.max(rx, Math.min(cx, rx+rw));
+      const nearestY = Math.max(ry, Math.min(cy, ry+rh));
+      const dx = cx - nearestX; const dy = cy - nearestY;
+      return (dx*dx + dy*dy) < (r*r);
+    }
+
+    let canJump = true;
+    function jumpAction(){ if(!running) return; if(!canJump) return; if(gameOver) return; player.vy = jumpVel; canJump = false; if(!muted) sfxJump(); }
+    window.addEventListener('keydown', (e)=>{ if(e.code==='Space' || e.code==='ArrowUp'){ e.preventDefault(); jumpAction(); }});
+    window.addEventListener('keyup', ()=>{ canJump = true; });
+    c.addEventListener('pointerdown', (e)=>{ if(audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{}); if(!running){ startGame(); return; } jumpAction(); });
+
+    // Start / Retry / How
+    startBtn.addEventListener('click', ()=> startGame());
+    retryBtn.addEventListener('click', ()=> { stopAllAudio(); reset(); startGame(); });
+    document.addEventListener('click', (ev) => {
+      // in case dynamic retry button in overlay uses id=r2
+      if(ev.target && ev.target.id === 'r2'){ stopAllAudio(); reset(); startGame(); }
+    });
+    document.getElementById('winRetry').addEventListener('click', ()=>{ stopAllAudio(); winScreen.style.display='none'; reset(); startGame(); });
+
+    function startGame(){
+      // ensure no other audio is playing
+      stopAllAudio();
+
+      overlay.style.display = 'none';
+      running = true; gameOver = false;
+      resetScene();
+      spawnTimer = 0; spawnInterval = 90; obstacles = []; speed = baseSpeed; tick = 0; score = 0;
+      if(!muted){
+        try{ startSong.currentTime = 0; startSong.play().catch(()=>{}); }catch(e){}
+      }
+    }
+
+    function endGame(){
+      running = false; gameOver = true;
+      try{ startSong.pause(); startSong.currentTime = 0; }catch(e){}
+      document.getElementById('retry').style.display = 'inline-block';
+      overlay.style.display = 'flex';
+      menu.innerHTML = `<h2>Game Over 😅</h2><div class="big">Score: ${Math.floor(score)}</div><p class="small">Best: ${high}</p><div class="controls"><button id="r2">Retry</button></div>`;
+      if(!muted){
+        sfxFail();
+        try{ gameOverSong.currentTime = 0; gameOverSong.play().catch(()=>{}); }catch(e){}
+      }
+    }
+
+    function winSequence(){
+      running=false;
+      gameOver=true;
+
+      // Stop other songs immediately
+      try { startSong.pause(); startSong.currentTime = 0; } catch {}
+      try { gameOverSong.pause(); gameOverSong.currentTime = 0; } catch {}
+
+      if(score>high){
+        high=Math.floor(score);
+        localStorage.setItem("jbr_high",high);
+        highScoreDisplay.textContent=high;
+        bestEl.textContent="Best: "+high;
+      }
+      if(!muted){
+        winSong.currentTime=0;
+        winSong.play().catch(()=>{});
+      }
+
+      winScreen.style.display="flex";
+      winTitle.textContent=`You Win! Score: ${Math.floor(score)}`;
+    }
+
+    function reset(){
+      obstacles = [];
+      spawnTimer = 0;
+      spawnInterval = 90;
+      speed = baseSpeed;
+      tick = 0;
+      score = 0;
+      document.getElementById('retry').style.display='none';
+      document.getElementById('score').textContent = 0;
+      initLayers();
+      resetScene();
+    }
+
+    function resetScene(){
+      player.ground = (h/DPR) - 80;
+      player.y = player.ground;
+      player.vy = 0;
+    }
+
+    // draw background & layers
+    function drawBackground(dt){
+      layers.forEach((L, idx)=>{
+        const speedFactor = speed * L.z * 0.55;
+        L.items.forEach(it=>{
+          it.x -= speedFactor * dt * 0.06;
+          if(it.x < -400) it.x += 2800;
+          ctx.save();
+          ctx.translate(it.x, it.y + Math.sin((it.x+tick*0.02)*0.01)*6);
+          const s = 0.8 + (idx*0.3) + (Math.sin((it.x+tick)*0.01)*0.1);
+          ctx.scale(s,s);
+          if(idx===0){
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.beginPath(); ctx.ellipse(0,0,40,26,0,0,Math.PI*2); ctx.ellipse(34,6,30,20,0,0,Math.PI*2); ctx.fill();
+          } else if(idx===1){
+            ctx.fillStyle = '#7dd3fc'; ctx.beginPath(); ctx.ellipse(0,12,120,48,0,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#60a5fa'; ctx.beginPath(); ctx.ellipse(40,6,80,36,0,0,Math.PI*2); ctx.fill();
+          } else {
+            ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.moveTo(-6,20); ctx.lineTo(22,-18); ctx.lineTo(50,20); ctx.closePath(); ctx.fill();
+            ctx.fillStyle='#0ea5a4'; ctx.fillRect(-4,22,8,10);
+          }
+          ctx.restore();
+        });
+      });
+
+      // ground
+      ctx.fillStyle = 'rgba(36,123,95,0.95)';
+      ctx.fillRect(0, (h/DPR)-80, w/DPR, 80);
+
+      // ridges
+      for(let i=0;i<30;i++){
+        ctx.fillStyle = i%2? 'rgba(255,255,255,0.02)':'rgba(0,0,0,0.03)';
+        const gx = (i*80 - (tick*speed*0.04)%80);
+        ctx.fillRect(gx, (h/DPR)-64, 60, 6);
+      }
+    }
+
+    // draw player using circular face
+    function drawPlayer(){
+      const px = player.x, py = player.y - player.r;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(px, py + player.r, player.r, 0, Math.PI*2); ctx.closePath();
+      ctx.clip();
+      const drawW = player.r*2 * 1.12;
+      const drawH = player.r*2 * 1.12;
+      ctx.drawImage(faceImg, px - (drawW/2) + player.r*0.08, py - (player.r*0.12), drawW, drawH);
+      ctx.restore();
+    }
+
+    // obstacle with eyes
+    function drawObstacle(o){
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      // block
+      ctx.fillStyle = '#6b7280';
+      ctx.fillRect(0,0,o.w,o.h);
+      // white eye boxes
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(o.w*0.12, o.h*0.18, o.w*0.22, o.h*0.2);
+      ctx.fillRect(o.w*0.6, o.h*0.18, o.w*0.22, o.h*0.2);
+      // pupils
+      ctx.fillStyle = '#000';
+      ctx.fillRect(o.w*0.16, o.h*0.26, o.w*0.06, o.h*0.06);
+      ctx.fillRect(o.w*0.64, o.h*0.26, o.w*0.06, o.h*0.06);
+      ctx.restore();
+    }
+
+    // main loop
+    let last = performance.now();
+    function loop(now){
+      const dt = (now - last)/16.66; last = now; tick++; ctx.clearRect(0,0,w/DPR,h/DPR);
+
+      drawBackground(dt);
+
+      if(running && !gameOver){
+        // physics
+        player.vy += gravity;
+        player.y += player.vy;
+        if(player.y > player.ground){ player.y = player.ground; player.vy = 0; }
+
+        // spawn obstacles
+        spawnTimer++;
+        if(spawnTimer > spawnInterval){ spawnTimer = 0; spawnInterval = 60 + Math.random()*90; spawnObstacle(); }
+
+        // move obstacles & collisions
+        for(let i = obstacles.length-1;i>=0;i--){
+          const o = obstacles[i];
+          o.x -= speed * dt * 1.2;
+          if(o.x + o.w < -50){
+            obstacles.splice(i,1);
+            score += 1;
+            if(Math.floor(score) % 10 === 0){ if(!muted) sfxMilestone(); } else { if(!muted) sfxCoin(); }
+          }
+          if(!player.fallingIntoPit && circleRectCollide(player.x, player.y, player.r, o.x, o.y, o.w, o.h)){
+            if(!gameOver){
+              if(Math.floor(score) > high){ high = Math.floor(score); localStorage.setItem('jbr_high', high); highScoreDisplay.textContent = high; bestEl.textContent = 'Best: '+high; }
+              endGame();
+            }
+          }
+        }
+
+        // increase speed gradually
+        if(tick % 120 === 0) speed += 0.35;
+
+        // scoring
+        score += 0.02 * speed * dt;
+        scoreEl.textContent = Math.floor(score);
+
+        // win condition at 230 (unchanged)
+        if(score >= 230 && !gameOver){
+          winSequence();
+        }
+      }
+
+      // draw obstacles
+      obstacles.forEach(o => drawObstacle(o));
+
+      // draw player
+      drawPlayer();
+
+      // UI small
+      ctx.save(); ctx.font = '12px sans-serif'; ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.fillText('Speed: '+speed.toFixed(1), 14, 22); ctx.restore();
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // friendly audio resume for mobile
+    window.addEventListener('pointerdown', function resumeAudio(){ if(audioCtx.state === 'suspended'){ audioCtx.resume().catch(()=>{}); } window.removeEventListener('pointerdown', resumeAudio); });
+
+    // show menu initially
+    overlay.style.display = 'flex';
+
+    // pause HTML audio when hidden
+    document.addEventListener('visibilitychange', ()=> {
+      if(document.hidden){ try{ startSong.pause(); gameOverSong.pause(); winSong.pause(); }catch(e){} }
+    });
+
+    // initial reset
+    reset();
+
+  })();
+  </script>
+</body>
+</html>
